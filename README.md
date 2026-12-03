@@ -102,7 +102,9 @@ The engine reads voices from the model file only.
 
 Text of any length is split at sentence ends into chunks of at most 300
 characters, 120 for Korean, with 0.3 s of silence between them. A
-character the model has no entry for stops the run with its code point.
+sentence longer than 300 characters ends at its last comma inside 300,
+or else at its last space. A character the model has no entry for stops
+the run with its code point.
 
 Supertonic 3's expression tags `<laugh>` `<breath>` `<surprise>` `<sigh>`
 `<scream>` `<throatclear>` `<sad>` `<angry>` `<cough>` `<yawn>` are

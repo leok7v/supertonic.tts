@@ -618,19 +618,26 @@ func chunkIsTag(_ c: Chunks, _ at: Int) -> Bool {
 
 func chunkSentence(_ c: Chunks, _ at: Int) -> Int {
     let stops: [Unicode.Scalar] = [".", "!", "?"]
-    let cp   = UnsafePointer(c.raw)
-    let tag  = chunkIsTag(c, at)
-    var end  = at
-    var next = at
+    let cp    = UnsafePointer(c.raw)
+    let tag   = chunkIsTag(c, at)
+    var end   = at
+    var next  = at
+    var fit   = at
+    var comma = at
     repeat {
         end = next
         while end < c.count && !textIsSpace(cp[end]) { end += 1 }
         next = end + textSpaces(cp + end, c.count - end)
-    } while next < c.count && !chunkParagraph(c, end, next) &&
+        let fits = end - at <= chunkLimit
+        fit   = fits ? end : fit
+        comma = fits && end > at && cp[end - 1] == ascii(",") ? end : comma
+    } while next < c.count && end - at <= chunkLimit &&
+            !chunkParagraph(c, end, next) &&
             chunkIsTag(c, next) == tag &&
             (tag || !textAmong(cp[end - 1], stops) ||
              chunkAbbreviated(c, end))
-    return end
+    let cut = comma > at ? comma : fit
+    return end - at > chunkLimit && cut > at ? cut : end
 }
 
 func chunkNext(_ c: inout Chunks) -> Bool {
