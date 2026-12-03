@@ -601,15 +601,22 @@ static int32_t chunk_sentence(const struct chunks * c, int32_t at) {
     const bool            tag     = chunk_is_tag(c, at);
     int32_t               end     = at;
     int32_t               next    = at;
+    int32_t               fit     = at;
+    int32_t               comma   = at;
     do {
         end = next;
         while (end < c->count && !text_is_space(cp[end])) { end++; }
         next = end + text_spaces(cp + end, c->count - end);
-    } while (next < c->count && !chunk_paragraph(c, end, next) &&
+        const bool fits = end - at <= chunk_limit;
+        fit   = fits ? end : fit;
+        comma = fits && end > at && cp[end - 1] == ',' ? end : comma;
+    } while (next < c->count && end - at <= chunk_limit &&
+             !chunk_paragraph(c, end, next) &&
              chunk_is_tag(c, next) == tag &&
              (tag || !text_among(cp[end - 1], stops, 3) ||
               chunk_abbreviated(c, end)));
-    return end;
+    const int32_t cut = comma > at ? comma : fit;
+    return end - at > chunk_limit && cut > at ? cut : end;
 }
 
 static bool chunk_next(struct chunks * c) {
